@@ -1,0 +1,53 @@
+version: "3.9"
+services:
+  mysql:
+    image: mysql:8.4
+    command: >-
+      --sql_generate_invisible_primary_key=OFF
+      --character-set-server=utf8
+      --collation-server=utf8_general_ci
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    ports:
+      - "3306:3306"   # kalau bentrok, ganti jadi 3307:3306
+    volumes: [ "mysqldata:/var/lib/mysql" ]
+    networks: [ kcnet ]
+
+  phpmyadmin:
+    image: phpmyadmin:latest
+    depends_on: [ mysql ]
+    environment:
+      PMA_HOST: mysql
+      PMA_USER: root
+      PMA_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    ports:
+      - "8081:80"
+    networks: [ kcnet ]
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:latest
+    depends_on: [ mysql ]
+    env_file: .env
+    command:
+      - start-dev
+      - --spi-theme-cache-themes=false
+      - --spi-theme-cache-templates=false
+    environment:
+      KC_DB: ${KC_DB}
+      KC_DB_URL: ${KC_DB_URL}
+      KC_DB_USERNAME: ${KC_DB_USERNAME}
+      KC_DB_PASSWORD: ${KC_DB_PASSWORD}
+      KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN}
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./themes:/opt/keycloak/themes:ro
+      - ./keycloak:/opt/keycloak/data/import:ro
+    networks: [ kcnet ]
+
+volumes: { mysqldata: {} }
+networks: { kcnet: {} }
